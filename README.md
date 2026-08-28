@@ -2,10 +2,10 @@
 
 Remotion video projects.
 
-## Active project (repo root)
+## Projects
 
-`hoe-rice` — compositions: `Rice`, `RiceNoCaps`, `RiceSilent`. See [`README_hoe-rice.md`](./README_hoe-rice.md) for project details.
+- [`hoe-ep03/`](./hoe-ep03) — compositions: `Ep03`, `Ep03NoCaps`, `Ep03Silent`
+- [`hoe-ep-loan/`](./hoe-ep-loan) — compositions: `Loan`, `LoanNoCaps`, `LoanSilent`
+- [`hoe-rice/`](./hoe-rice) — compositions: `Rice`, `RiceNoCaps`, `RiceSilent`
 
-## Archived
-
-- [`archive/hoe-ep03/`](./archive/hoe-ep03) — previous episode (archived)
+Each project is self-contained: `cd` into its folder and run its own `package.json` scripts.
