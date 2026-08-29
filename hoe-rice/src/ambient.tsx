@@ -7,13 +7,16 @@ const rng = (s: string) => {
   return ((x >>> 0) % 100000) / 100000;
 };
 
-/* Slow drift through minimalist dark tones for the breathing glow.
-   All kept genuinely dark + low-alpha so foreground text stays readable. */
+/* Slow drift through minimalist dark tones. Kept genuinely dark (all channels
+   well below any foreground text/illustration colour) so contrast is never at
+   risk — the earlier version was cautious about this to the point of being
+   invisible; this one is cautious about darkness instead, which lets it
+   actually be seen while staying safe for text on top. */
 const TONES = [
-  [242, 166, 60],   // dark amber
-  [150, 120, 180],  // dark plum
-  [210, 200, 178],  // dark cream-grey
-  [110, 160, 150],  // dark teal-grey
+  [120, 78, 22],    // dark amber
+  [72, 52, 92],     // dark plum
+  [70, 66, 54],     // dark cream-grey
+  [30, 62, 58],     // dark teal-grey
 ];
 const toneAt = (t: number) => {
   const n = TONES.length;
@@ -40,7 +43,7 @@ const Dust: React.FC<{ w: number; h: number; n: number; accent: string; intensit
       const y = h + 100 - ((phase + f * speed) % travel);
       const x = bx + Math.sin(f / 70 + swayPhase) * sway;
       const fadeEdge = Math.min(1, Math.min(y, h - y) / 140);
-      const op = (0.08 + rng(s + "o") * 0.13) * intensity * Math.max(0, fadeEdge);
+      const op = (0.10 + rng(s + "o") * 0.16) * intensity * Math.max(0, fadeEdge);
       const amber = rng(s + "c") > 0.72;
       return <div key={i} style={{ position: "absolute", left: x, top: y, width: size, height: size,
         borderRadius: "50%", background: amber ? "#F2A63C" : "#F4F1EA", opacity: op, filter: "blur(0.4px)" }} />;
@@ -56,7 +59,7 @@ const Corners: React.FC<{ w: number; h: number; accent: string; intensity: numbe
   if (t < 45) a = t / 45;
   else if (t < 170) a = 1;
   else if (t < 215) a = 1 - (t - 170) / 45;
-  a *= 0.35 * intensity;
+  a *= 0.42 * intensity;
   if (a <= 0.001) return null;
   const m = Math.round(Math.min(w, h) * 0.045);
   const L = Math.round(Math.min(w, h) * 0.05);
@@ -72,20 +75,26 @@ const Corners: React.FC<{ w: number; h: number; accent: string; intensity: numbe
   );
 };
 
-export const Ambient: React.FC<{ w: number; h: number; accent?: string; dust?: number; intensity?: number }> =
-({ w, h, accent = "#F2A63C", dust = 40, intensity = 1 }) => {
+/* Full-frame colour wash, not a centre spotlight. Plain alpha blend — NOT a
+   CSS blend mode like soft-light/overlay, which mathematically barely move
+   near-black pixels (this board is ~RGB 20) regardless of how high you push
+   the layer alpha. Normal blending is the only one that reliably shifts a
+   very dark base toward a tint. One full loop through all 4 tones ≈ 53s. */
+const Breathe: React.FC<{ w: number; h: number; intensity: number }> = ({ w, h, intensity }) => {
   const f = useCurrentFrame();
-  const breathe = 1 + Math.sin(f / 110) * 0.05 * intensity;
-  // colour cycles very slowly — one full tone every ~13s
-  const [r, g, bl] = toneAt(f / 400);
-  const glowA = (0.045 + Math.sin(f / 110) * 0.02) * intensity;
+  const [r, g, b] = toneAt(f / 400);
+  const pulse = 0.5 + Math.sin(f / 110) * 0.5; // 0..1
+  const alpha = (0.30 + pulse * 0.14) * intensity; // 0.30–0.44
   return (
-    <AbsoluteFill style={{ pointerEvents: "none", overflow: "hidden" }}>
-      <AbsoluteFill style={{
-        background: `radial-gradient(ellipse ${58 * breathe}% ${44 * breathe}% at 50% 40%, rgba(${r},${g},${bl},${glowA}) 0%, transparent 70%)`,
-      }} />
-      <Dust w={w} h={h} n={dust} accent={accent} intensity={intensity} />
-      <Corners w={w} h={h} accent={accent} intensity={intensity} />
-    </AbsoluteFill>
+    <AbsoluteFill style={{ background: `rgba(${r},${g},${b},${alpha})` }} />
   );
 };
+
+export const Ambient: React.FC<{ w: number; h: number; accent?: string; dust?: number; intensity?: number }> =
+({ w, h, accent = "#F2A63C", dust = 40, intensity = 1 }) => (
+  <AbsoluteFill style={{ pointerEvents: "none", overflow: "hidden" }}>
+    <Breathe w={w} h={h} intensity={intensity} />
+    <Dust w={w} h={h} n={dust} accent={accent} intensity={intensity} />
+    <Corners w={w} h={h} accent={accent} intensity={intensity} />
+  </AbsoluteFill>
+);

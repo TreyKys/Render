@@ -44,11 +44,7 @@ export const Episode: React.FC<{ withAudio?: boolean; withCaptions?: boolean }> 
       const Comp = cue.c;
       return (
         <Sequence key={i} from={from} durationInFrames={dur + XF} name={`S${i + 1}`} layout="none">
-          <Fade>
-            <Camera dur={dur} move={cue.cam} seed={`s${i}`}>
-              <Comp />
-            </Camera>
-          </Fade>
+          <Fade><Comp /></Fade>
         </Sequence>
       );
     })}
